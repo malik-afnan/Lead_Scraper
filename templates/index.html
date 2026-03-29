@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeadScraper — Company Data Scraper</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0d0d12;
+  --surface: #15151e;
+  --surface2: #1c1c28;
+  --surface3: #222232;
+  --border: #2a2a3e;
+  --border2: #3a3a52;
+  --accent: #7c6fff;
+  --accent2: #00e5b0;
+  --text: #e4e4f0;
+  --muted: #6e6e90;
+  --muted2: #9090b0;
+  --danger: #ff5252;
+  --warn: #ffb74d;
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.page { max-width: 880px; margin: 0 auto; padding: 2.5rem 1.5rem 5rem; }
+
+/* ── Header ── */
+.header { text-align: center; margin-bottom: 2.5rem; }
+.logo-row {
+  display: inline-flex; align-items: center; gap: 12px;
+  margin-bottom: 0.75rem;
+}
+.logo-icon {
+  width: 48px; height: 48px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px;
+}
+.logo-name {
+  font-size: 26px; font-weight: 700; letter-spacing: -0.5px;
+  background: linear-gradient(120deg, #fff 30%, var(--accent2) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.header-sub { color: var(--muted2); font-size: 14px; max-width: 500px; margin: 0 auto; }
+
+/* ── Card ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+}
+.card-hd {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--muted);
+  margin-bottom: 1.1rem; display: flex; align-items: center; gap: 7px;
+}
+.card-hd .icon { font-size: 14px; color: var(--accent2); }
+
+/* ── Grid ── */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+/* ── Fields ── */
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 12px; color: var(--muted2); font-weight: 600; letter-spacing: 0.03em; }
+.field input, .field select {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 14px;
+  padding: 9px 11px;
+  font-family: inherit;
+  transition: border-color 0.15s, background 0.15s;
+  width: 100%;
+  appearance: auto;
+}
+.field input:focus, .field select:focus {
+  outline: none; border-color: var(--accent); background: var(--surface3);
+}
+.field input::placeholder { color: var(--muted); opacity: 0.7; }
+.field select option { background: #1c1c28; }
+
+/* ── Query preview ── */
+.query-preview {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--muted2);
+  margin-top: 1rem;
+  display: flex; align-items: center; gap: 8px;
+}
+.query-preview .ql { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.query-preview .qv { color: var(--accent2); font-family: monospace; word-break: break-all; }
+
+/* ── Toggle chips (data fields) ── */
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 20px; padding: 5px 13px;
+  font-size: 12px; color: var(--muted2);
+  cursor: pointer; user-select: none;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.chip input[type=checkbox] { display: none; }
+.chip.on {
+  border-color: var(--accent2); color: var(--accent2);
+  background: rgba(0,229,176,0.07);
+}
+.chip .cdot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.chip-all-row { display: flex; gap: 8px; margin-bottom: 10px; }
+.chip-btn {
+  font-size: 11px; padding: 4px 11px;
+  background: transparent; border: 1px solid var(--border2);
+  border-radius: 20px; color: var(--muted2); cursor: pointer;
+  font-family: inherit; transition: all 0.15s;
+}
+.chip-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ── Submit button ── */
+.btn-go {
+  width: 100%; padding: 15px;
+  background: linear-gradient(135deg, var(--accent) 0%, #9d8fff 100%);
+  color: #fff; border: none; border-radius: var(--radius);
+  font-size: 16px; font-weight: 700; cursor: pointer;
+  font-family: inherit; letter-spacing: 0.2px;
+  transition: opacity 0.15s, transform 0.1s;
+  margin-top: 0.25rem;
+  box-shadow: 0 4px 20px rgba(124,111,255,0.25);
+}
+.btn-go:hover { opacity: 0.9; }
+.btn-go:active { transform: scale(0.99); }
+.btn-go:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+/* ── Error ── */
+.err {
+  background: rgba(255,82,82,0.07); border: 1px solid rgba(255,82,82,0.3);
+  border-radius: var(--radius-sm); padding: 11px 14px;
+  font-size: 13px; color: #ff7070; margin-top: 0.75rem; display: none;
+}
+
+/* ── Progress ── */
+.prog-card {
+  display: none;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1rem;
+}
+.prog-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+.prog-title { font-weight: 600; font-size: 15px; }
+.prog-count {
+  font-size: 12px; padding: 3px 11px; border-radius: 20px;
+  background: rgba(124,111,255,0.15); color: var(--accent); font-weight: 600;
+}
+.prog-track {
+  background: var(--surface2); border-radius: 20px; height: 7px; overflow: hidden; margin-bottom: 10px;
+}
+.prog-bar {
+  height: 100%; border-radius: 20px; width: 0%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  transition: width 0.4s ease;
+}
+.prog-msg { font-size: 13px; color: var(--muted2); min-height: 18px; display: flex; align-items: center; gap: 7px; }
+.spin {
+  width: 13px; height: 13px; border-radius: 50%;
+  border: 2px solid var(--border2); border-top-color: var(--accent2);
+  animation: sp 0.8s linear infinite; flex-shrink: 0;
+}
+@keyframes sp { to { transform: rotate(360deg); } }
+
+/* ── Result ── */
+.result-card {
+  display: none;
+  background: var(--surface); border: 1px solid var(--accent2);
+  border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1rem;
+}
+.result-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.25rem; }
+.result-title { font-size: 14px; font-weight: 600; margin-bottom: 0.6rem; color: var(--accent2); }
+.stats-row { display: flex; gap: 1.75rem; flex-wrap: wrap; }
+.stat .n { font-size: 30px; font-weight: 800; color: var(--accent2); line-height: 1; }
+.stat .l { font-size: 11px; color: var(--muted2); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.05em; }
+.btn-dl {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--accent2); color: #000;
+  border: none; border-radius: var(--radius-sm);
+  padding: 11px 24px; font-size: 14px; font-weight: 800;
+  cursor: pointer; font-family: inherit; text-decoration: none;
+  transition: opacity 0.15s; white-space: nowrap;
+}
+.btn-dl:hover { opacity: 0.85; }
+
+/* ── Tip box ── */
+.tipbox {
+  background: rgba(124,111,255,0.05); border: 1px solid rgba(124,111,255,0.18);
+  border-radius: var(--radius-sm); padding: 12px 15px;
+  font-size: 13px; color: var(--muted2); line-height: 1.65; margin-bottom: 1rem;
+}
+.tipbox strong { color: var(--text); }
+
+@media (max-width: 580px) {
+  .g2, .g3 { grid-template-columns: 1fr; }
+  .result-inner { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-row">
+      <div class="logo-icon">🔍</div>
+      <div class="logo-name">LeadScraper</div>
+    </div>
+    <p class="header-sub">Search Google Maps by location &amp; niche, extract emails &amp; socials from their websites, export to Excel.</p>
+  </div>
+
+  <form id="form" onsubmit="startScrape(event)">
+
+    <!-- ── Location ── -->
+    <div class="card">
+      <div class="card-hd"><span class="icon">📍</span> Target location</div>
+      <div class="g3">
+        <div class="field">
+          <label>Country *</label>
+          <input type="text" id="country" placeholder="e.g. United States" oninput="updatePreview()" required />
+        </div>
+        <div class="field">
+          <label>State / Province</label>
+          <input type="text" id="state" placeholder="e.g. California" oninput="updatePreview()" />
+        </div>
+        <div class="field">
+          <label>City</label>
+          <input type="text" id="city" placeholder="e.g. Los Angeles" oninput="updatePreview()" />
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Niche ── -->
+    <div class="card">
+      <div class="card-hd"><span class="icon">🏢</span> Business niche</div>
+      <div class="g2">
+        <div class="field">
+          <label>Industry / niche *</label>
+          <select id="industry" onchange="toggleCustom(); updatePreview();" required>
+            <option value="">— select niche —</option>
+            <option value="digital marketing agency">Digital marketing agency</option>
+            <option value="software development company">Software development</option>
+            <option value="restaurant">Restaurant / food &amp; beverage</option>
+            <option value="medical clinic">Healthcare / clinic</option>
+            <option value="real estate agency">Real estate agency</option>
+            <option value="tutoring center">Education / tutoring</option>
+            <option value="clothing store">Fashion / clothing store</option>
+            <option value="manufacturing company">Manufacturing</option>
+            <option value="logistics company">Logistics / shipping</option>
+            <option value="accounting firm">Finance / accounting</option>
+            <option value="law firm">Legal services / law firm</option>
+            <option value="construction company">Construction</option>
+            <option value="travel agency">Tourism / travel agency</option>
+            <option value="perfume shop">Fragrance / perfume shop</option>
+            <option value="ecommerce store">E-commerce store</option>
+            <option value="hotel">Hotel / hospitality</option>
+            <option value="gym">Gym / fitness center</option>
+            <option value="custom">✏️ Type my own...</option>
+          </select>
+        </div>
+        <div class="field" id="custom-wrap" style="display:none;">
+          <label>Your custom niche</label>
+          <input type="text" id="custom-niche" placeholder="e.g. organic skincare brand" oninput="updatePreview()" />
+        </div>
+        <div class="field">
+          <label>Extra keywords <span style="font-weight:400;opacity:.6">(optional)</span></label>
+          <input type="text" id="keywords" placeholder='e.g. B2B, wholesale, certified' oninput="updatePreview()" />
+        </div>
+      </div>
+
+      <!-- Live query preview -->
+      <div class="query-preview" id="query-preview" style="display:none;">
+        <span class="ql">Search query</span>
+        <span class="qv" id="query-text">—</span>
+      </div>
+    </div>
+
+    <!-- ── Data fields to include ── -->
+    <div class="card">
+      <div class="card-hd"><span class="icon">📋</span> Columns to include in Excel</div>
+      <div class="chip-all-row">
+        <button type="button" class="chip-btn" onclick="selectAll(true)">Select all</button>
+        <button type="button" class="chip-btn" onclick="selectAll(false)">Clear all</button>
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <!-- ── Output ── -->
+    <div class="card">
+      <div class="card-hd"><span class="icon">⚙️</span> Output settings</div>
+      <div class="g2">
+        <div class="field">
+          <label>Max companies</label>
+          <select id="max-results">
+            <option value="10">10 companies  (~1–2 min)</option>
+            <option value="20" selected>20 companies  (~3–4 min)</option>
+            <option value="30">30 companies  (~5–6 min)</option>
+            <option value="50">50 companies  (~8–10 min)</option>
+            <option value="100">100 companies (~18–20 min)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Excel file name</label>
+          <input type="text" id="filename" placeholder="e.g. la_agencies" value="companies" />
+        </div>
+      </div>
+    </div>
+
+    <div class="tipbox">
+      <strong>How it works:</strong> Searches Google Maps with your query, opens every listing to extract name, phone, address &amp; rating — then visits each website to find emails and social media. Only the columns you selected above will appear in the Excel file.
+    </div>
+
+    <button type="submit" class="btn-go" id="go-btn">🚀 Start Scraping</button>
+    <div class="err" id="err"></div>
+  </form>
+
+  <!-- ── Progress ── -->
+  <div class="prog-card" id="prog-card">
+    <div class="prog-top">
+      <div class="prog-title">Scraping in progress...</div>
+      <div class="prog-count" id="prog-count">0 / 0</div>
+    </div>
+    <div class="prog-track"><div class="prog-bar" id="prog-bar"></div></div>
+    <div class="prog-msg" id="prog-msg"><div class="spin"></div><span id="prog-txt">Starting...</span></div>
+  </div>
+
+  <!-- ── Result ── -->
+  <div class="result-card" id="result-card">
+    <div class="result-inner">
+      <div>
+        <div class="result-title">✅ Done! Your data is ready.</div>
+        <div class="stats-row">
+          <div class="stat"><div class="n" id="r-total">0</div><div class="l">Companies</div></div>
+          <div class="stat"><div class="n" id="r-web">0</div><div class="l">Websites</div></div>
+          <div class="stat"><div class="n" id="r-email">0</div><div class="l">Emails</div></div>
+        </div>
+      </div>
+      <a href="#" id="dl-btn" class="btn-dl">⬇ Download Excel</a>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Field definitions ─────────────────────────────────────────────────────
+const FIELDS = [
+  { id: 'name',        label: 'Business name',  on: true  },
+  { id: 'category',    label: 'Category',        on: true  },
+  { id: 'phone',       label: 'Phone number',    on: true  },
+  { id: 'email',       label: 'Email address',   on: true  },
+  { id: 'website',     label: 'Website',         on: true  },
+  { id: 'address',     label: 'Full address',    on: true  },
+  { id: 'rating',      label: 'Google rating',   on: true  },
+  { id: 'reviews',     label: 'Reviews count',   on: false },
+  { id: 'description', label: 'Description',     on: false },
+  { id: 'social',      label: 'Social media',    on: false },
+  { id: 'maps_url',    label: 'Maps URL',        on: false },
+];
+
+// ── Build chips ───────────────────────────────────────────────────────────
+function initChips() {
+  const wrap = document.getElementById('chips');
+  FIELDS.forEach(f => {
+    const lbl = document.createElement('label');
+    lbl.className = 'chip' + (f.on ? ' on' : '');
+    lbl.dataset.id = f.id;
+    lbl.innerHTML = `<input type="checkbox" ${f.on ? 'checked' : ''}><span class="cdot"></span>${f.label}`;
+    lbl.addEventListener('click', () => {
+      const cb = lbl.querySelector('input');
+      // toggle after default click
+      setTimeout(() => lbl.classList.toggle('on', cb.checked), 0);
+    });
+    wrap.appendChild(lbl);
+  });
+}
+
+function selectAll(state) {
+  document.querySelectorAll('#chips .chip').forEach(c => {
+    c.querySelector('input').checked = state;
+    c.classList.toggle('on', state);
+  });
+}
+
+function getSelectedFields() {
+  return [...document.querySelectorAll('#chips .chip')]
+    .filter(c => c.querySelector('input').checked)
+    .map(c => c.dataset.id);
+}
+
+// ── Custom niche toggle ───────────────────────────────────────────────────
+function toggleCustom() {
+  const show = document.getElementById('industry').value === 'custom';
+  document.getElementById('custom-wrap').style.display = show ? 'flex' : 'none';
+}
+
+// ── Live query preview ────────────────────────────────────────────────────
+function buildQuery() {
+  const country  = document.getElementById('country').value.trim();
+  const state    = document.getElementById('state').value.trim();
+  const city     = document.getElementById('city').value.trim();
+  const industryVal = document.getElementById('industry').value;
+  const niche    = industryVal === 'custom'
+    ? document.getElementById('custom-niche').value.trim()
+    : industryVal;
+  const keywords = document.getElementById('keywords').value.trim();
+
+  const locationParts = [city, state, country].filter(Boolean);
+  const location = locationParts.join(', ');
+
+  let q = '';
+  if (niche && location)      q = `${niche} near ${location}`;
+  else if (niche)             q = niche;
+  else if (location)         q = location;
+  if (keywords && q)          q = `${keywords} ${q}`;
+  else if (keywords)          q = keywords;
+  return q;
+}
+
+function updatePreview() {
+  const q = buildQuery();
+  const box = document.getElementById('query-preview');
+  const txt = document.getElementById('query-text');
+  if (q) {
+    box.style.display = 'flex';
+    txt.textContent = q;
+  } else {
+    box.style.display = 'none';
+  }
+}
+
+// ── Scrape ────────────────────────────────────────────────────────────────
+let jobId = null, poll = null;
+
+async function startScrape(e) {
+  e.preventDefault();
+  const errEl = document.getElementById('err');
+  errEl.style.display = 'none';
+
+  const industryVal = document.getElementById('industry').value;
+  const niche = industryVal === 'custom'
+    ? document.getElementById('custom-niche').value.trim()
+    : industryVal;
+
+  const selectedFields = getSelectedFields();
+  if (selectedFields.length === 0) {
+    errEl.textContent = 'Please select at least one column to include.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  const country = document.getElementById('country').value.trim();
+  if (!country) {
+    errEl.textContent = 'Country is required.';
+    errEl.style.display = 'block';
+    return;
+  }
+  if (!niche) {
+    errEl.textContent = 'Please select or type a niche.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  const payload = {
+    country,
+    state:    document.getElementById('state').value.trim(),
+    city:     document.getElementById('city').value.trim(),
+    niche,
+    keywords: document.getElementById('keywords').value.trim(),
+    max_results: parseInt(document.getElementById('max-results').value),
+    filename: document.getElementById('filename').value.trim() || 'companies',
+    fields:   selectedFields,
+  };
+
+  // UI: show progress
+  document.getElementById('go-btn').disabled = true;
+  document.getElementById('go-btn').textContent = '⏳ Scraping...';
+  document.getElementById('prog-card').style.display = 'block';
+  document.getElementById('result-card').style.display = 'none';
+  document.getElementById('prog-bar').style.width = '0%';
+  document.getElementById('prog-txt').textContent = 'Connecting...';
+
+  try {
+    const res  = await fetch('/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    jobId = data.job_id;
+
+    // Show the actual search query being used
+    if (data.query) {
+      document.getElementById('prog-txt').textContent = `Searching: "${data.query}"`;
+    }
+    poll = setInterval(pollStatus, 2000);
+  } catch (err) {
+    errEl.textContent = 'Error: ' + err.message;
+    errEl.style.display = 'block';
+    resetBtn();
+  }
+}
+
+async function pollStatus() {
+  if (!jobId) return;
+  try {
+    const res  = await fetch('/status/' + jobId);
+    const data = await res.json();
+
+    const pct = data.total > 0 ? Math.round((data.progress / data.total) * 100) : 8;
+    document.getElementById('prog-bar').style.width = Math.max(pct, 4) + '%';
+    document.getElementById('prog-count').textContent = `${data.progress} / ${data.total}`;
+    document.getElementById('prog-txt').textContent = data.status;
+
+    if (data.done) {
+      clearInterval(poll);
+      resetBtn();
+      if (data.error) {
+        const errEl = document.getElementById('err');
+        errEl.textContent = 'Scraping error: ' + data.error;
+        errEl.style.display = 'block';
+      } else {
+        showResult(data);
+      }
+    }
+  } catch (_) {}
+}
+
+function showResult(data) {
+  document.getElementById('prog-bar').style.width = '100%';
+  document.getElementById('prog-txt').textContent = '✅ Complete!';
+  const card = document.getElementById('result-card');
+  card.style.display = 'block';
+  document.getElementById('r-total').textContent = data.count;
+  document.getElementById('r-web').textContent   = data.with_website;
+  document.getElementById('r-email').textContent = data.with_email;
+  document.getElementById('dl-btn').href = '/download/' + jobId;
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function resetBtn() {
+  const btn = document.getElementById('go-btn');
+  btn.disabled = false;
+  btn.textContent = '🚀 Start Scraping';
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+initChips();
+updatePreview();
+</script>
+</body>
+</html>
